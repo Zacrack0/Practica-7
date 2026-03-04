@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard IoT</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      text-align: center;
+      padding: 20px;
+    }
+    .dashboard {
+      max-width: 800px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+    }
+    canvas {
+      width: 100% !important;
+      height: 300px !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <h2>Datos del Sensor</h2>
+    <p><strong>Temperatura:</strong> <span id="temp">--</span> °C</p>
+    <p><strong>Humedad:</strong> <span id="hum">--</span> %</p>
+    <canvas id="chart"></canvas>
+  </div>
+  <script>
+    const ws = new WebSocket("ws://localhost:8080");
+    let labels = [];
+    let tempData = [];
+    let humData = [];
+    const ctx = document.getElementById('chart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Temperatura (°C)',
+            data: tempData,
+            borderColor: 'red',
+            fill: false
+          },
+          {
+            label: 'Humedad (%)',
+            data: humData,
+            borderColor: 'blue',
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          x: { title: { display: true, text: 'Últimos datos' } },
+          y: { title: { display: true, text: 'Valores' } }
+        }
+      }
+    });
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      document.getElementById('temp').innerText = data.temperatura;
+      document.getElementById('hum').innerText = data.humedad;
+      labels.push(new Date(data.timestamp).toLocaleTimeString());
+      tempData.push(data.temperatura);
+      humData.push(data.humedad);
+      if (labels.length > 10) {
+        labels.shift();
+        tempData.shift();
+        humData.shift();
+      }
+      chart.update();
+    };
+  </script>
+</body>
+</html>
